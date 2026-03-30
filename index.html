@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>✨ BrandRimApp Pro | نظام إدارة العملاء الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <style>
+        * { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        body {
+            background: radial-gradient(circle at 10% 20%, #0a0f1e 0%, #030712 100%);
+            font-family: 'Cairo', 'Inter', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        #app-root { flex: 1; }
+        
+        /* أنيميشنات عامة */
+        @keyframes float { 0%,100%{transform:translateY(0px)}50%{transform:translateY(-10px)} }
+        @keyframes glowPulse { 0%{text-shadow:0 0 5px rgba(79,70,229,0.3)}100%{text-shadow:0 0 20px rgba(79,70,229,0.8)} }
+        @keyframes slideUpFade { from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)} }
+        @keyframes scaleIn { from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)} }
+        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes shake { 0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)} }
+        @keyframes cardPop { 0%{transform:scale(1)}50%{transform:scale(1.02)}100%{transform:scale(1)} }
+        @keyframes modalSlideIn { from { opacity: 0; transform: translateY(30px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes fieldFocusGlow { 0% { box-shadow: 0 0 0 0 rgba(139,92,246,0.4); } 100% { box-shadow: 0 0 0 5px rgba(139,92,246,0); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+        .animate-glow { animation: glowPulse 2s ease-in-out infinite alternate; }
+        .animate-slide-up { animation: slideUpFade 0.6s ease-out forwards; }
+        .animate-scale-in { animation: scaleIn 0.4s ease-out forwards; }
+        .animate-modal-in { animation: modalSlideIn 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1) forwards; }
+        
+        .glass-card { background: rgba(15,25,45,0.65); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); border-radius: 1.75rem; transition: all 0.3s ease; }
+        .glass-card:hover { border-color: rgba(79,70,229,0.4); box-shadow: 0 8px 32px rgba(0,0,0,0.25); }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 10px; }
+        
+        /* بطاقات الإحصائيات بألوان مختلفة */
+        .stat-card {
+            backdrop-filter: blur(8px);
+            border-radius: 1.75rem;
+            padding: 1.8rem 1.2rem;
+            transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 12px 25px -12px rgba(0,0,0,0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 25px 35px -15px rgba(0,0,0,0.5); animation: cardPop 0.3s ease; }
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.6s;
+            pointer-events: none;
+        }
+        .stat-card:hover::after { opacity: 1; }
+        .stat-icon { font-size: 2.8rem; margin-bottom: 0.8rem; display: inline-block; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2)); }
+        .stat-number { font-family: monospace; font-size: 2.8rem; font-weight: 900; line-height: 1.2; margin: 0.25rem 0; letter-spacing: 1px; }
+        .stat-label { font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 0.3rem; flex-wrap: wrap; }
+        @media (max-width:768px){ .stat-card{padding:1.2rem 0.8rem} .stat-icon{font-size:2rem} .stat-number{font-size:2rem} .stat-label{font-size:0.8rem} }
+        
+        .stat-card:nth-child(1) { background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(37,99,235,0.05)); border-left: 3px solid #3b82f6; }
+        .stat-card:nth-child(1) .stat-number { color: #60a5fa; text-shadow: 0 0 5px rgba(96,165,250,0.3); }
+        .stat-card:nth-child(2) { background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05)); border-left: 3px solid #f59e0b; }
+        .stat-card:nth-child(2) .stat-number { color: #fbbf24; text-shadow: 0 0 5px rgba(251,191,36,0.3); }
+        .stat-card:nth-child(3) { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05)); border-left: 3px solid #10b981; }
+        .stat-card:nth-child(3) .stat-number { color: #34d399; text-shadow: 0 0 5px rgba(52,211,153,0.3); }
+        .stat-card:nth-child(4) { background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(139,92,246,0.05)); border-left: 3px solid #8b5cf6; }
+        .stat-card:nth-child(4) .stat-number { color: #c084fc; text-shadow: 0 0 5px rgba(192,132,252,0.3); }
+        
+        .badge { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.85rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; backdrop-filter: blur(4px); }
+        .status-active { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.5); }
+        .status-expiring { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.5); animation: borderPulse 1.5s infinite; }
+        .status-expired { background: rgba(239,68,68,0.2); color: #fecaca; border: 1px solid rgba(239,68,68,0.5); }
+        @keyframes borderPulse { 0%{border-color:rgba(79,70,229,0.3);box-shadow:0 0 0 0 rgba(79,70,229,0.2)}50%{border-color:rgba(79,70,229,0.8);box-shadow:0 0 0 6px rgba(79,70,229,0.1)}100%{border-color:rgba(79,70,229,0.3);box-shadow:0 0 0 0 rgba(79,70,229,0)} }
+        
+        /* جدول العملاء المحسن */
+        .client-table-wrapper { overflow-x: auto; border-radius: 1rem; scroll-behavior: smooth; }
+        .client-table { min-width: 1100px; border-collapse: separate; border-spacing: 0; width: 100%; }
+        .client-table th { background: linear-gradient(135deg, rgba(79,70,229,0.5), rgba(67,56,202,0.4)); backdrop-filter: blur(4px); font-weight: 700; padding: 0.85rem 1rem; font-size: 0.9rem; }
+        .client-table td { background: rgba(15,25,45,0.5); transition: all 0.2s; padding: 0.8rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .client-table tbody tr { opacity: 0; animation: slideUpFade 0.4s ease-out forwards; transition: all 0.2s; }
+        .client-table tbody tr:hover td { background: rgba(79,70,229,0.2); transform: scale(1.002); }
+        @media (max-width:768px){ .client-table{min-width:1000px} .glass-card{border-radius:1.25rem;padding:1rem} .client-table th,.client-table td{padding:0.5rem 0.75rem} }
+        
+        body.lang-en, body.lang-fr { direction: ltr; text-align: left; }
+        input, select, textarea { transition: all 0.2s ease; background-color: rgba(31,41,55,0.6); border: 1px solid rgba(75,85,99,0.6); font-size: 0.9rem; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.2); transform: scale(1.01); background-color: rgba(31,41,55,0.8); }
+        .footer { margin-top: 2rem; text-align: center; padding: 1.2rem; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.85rem; color: #9ca3af; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+        .profile-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(79,70,229,0.5); transition: all 0.3s; }
+        .profile-avatar:hover { transform: scale(1.05); border-color: #4f46e5; }
+        .notification-card { background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(79,70,229,0.1)); border-right: 4px solid #8b5cf6; backdrop-filter: blur(8px); transition: all 0.3s ease; }
+        .notification-card:hover { transform: translateX(-4px); background: linear-gradient(135deg, rgba(139,92,246,0.35), rgba(79,70,229,0.2)); }
+        .copy-phone-btn, .copy-email-btn, .copy-all-btn { background: linear-gradient(135deg, #3b82f6, #2563eb); transition: all 0.2s; color: white; border: none; }
+        .currency-btn.active { background: rgba(79,70,229,0.4); border-color: #4f46e5; }
+        .vip-btn {
+            background: linear-gradient(135deg, #f59e0b, #d97706, #b45309);
+            background-size: 200% auto;
+            animation: shimmer 2s linear infinite;
+            color: white;
+            font-weight: 800;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(245,158,11,0.5);
+            cursor: pointer;
+        }
+        .vip-btn:hover { transform: scale(1.05); box-shadow: 0 0 25px rgba(245,158,11,0.8); }
+        @keyframes shimmer { 0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%} }
+        
+        /* مودال إضافة عميل - تصميم كامل الصفحة مع أنيميشن متقدم */
+        .client-modal-glass {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            transition: opacity 0.3s ease, visibility 0.3s;
+        }
+        .client-modal-glass.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .client-modal-content {
+            background: linear-gradient(145deg, rgba(15,25,45,0.98), rgba(10,18,30,0.98));
+            border: 1px solid rgba(139,92,246,0.4);
+            border-radius: 2rem;
+            box-shadow: 0 30px 50px -20px rgba(0,0,0,0.8), 0 0 0 1px rgba(139,92,246,0.2);
+            max-width: 950px;
+            width: 100%;
+            padding: 2rem;
+            transform: translateY(0);
+            transition: transform 0.3s ease;
+            animation: modalSlideIn 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.8rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 1rem;
+        }
+        .modal-header h3 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #c084fc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .close-modal-btn {
+            background: rgba(255,255,255,0.05);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #cbd5e1;
+            font-size: 1.4rem;
+        }
+        .close-modal-btn:hover {
+            background: rgba(239,68,68,0.2);
+            color: #f87171;
+            transform: rotate(90deg);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.2rem;
+        }
+        .modal-field {
+            position: relative;
+            transition: all 0.2s;
+        }
+        .modal-field label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #a78bfa;
+            margin-bottom: 0.3rem;
+            letter-spacing: 0.5px;
+        }
+        .modal-field input, .modal-field select, .modal-field textarea {
+            width: 100%;
+            background: rgba(31,41,55,0.8);
+            border: 1px solid rgba(75,85,99,0.5);
+            border-radius: 1rem;
+            padding: 0.7rem 1rem 0.7rem 2.2rem;
+            font-size: 0.95rem;
+            color: white;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .modal-field input:focus, .modal-field select:focus, .modal-field textarea:focus {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139,92,246,0.2);
+            background: rgba(31,41,55,0.95);
+            transform: scale(1.01);
+            animation: fieldFocusGlow 0.4s ease-out;
+        }
+        .modal-field i {
+            position: absolute;
+            right: 0.8rem;
+            top: 2.2rem;
+            color: #a78bfa;
+            font-size: 1rem;
+            transition: all 0.2s;
+            pointer-events: none;
+        }
+        .modal-field:hover i {
+            color: #c084fc;
+            transform: scale(1.1);
+        }
+        .full-width {
+            grid-column: span 2;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-save, .btn-cancel {
+            flex: 1;
+            padding: 0.8rem;
+            border-radius: 1rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: none;
+            font-size: 1rem;
+        }
+        .btn-save {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 12px rgba(79,70,229,0.3);
+        }
+        .btn-save:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 20px rgba(79,70,229,0.4);
+        }
+        .btn-cancel {
+            background: rgba(255,255,255,0.1);
+            color: #e2e8f0;
+        }
+        .btn-cancel:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.02);
+        }
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; gap: 1rem; }
+            .full-width { grid-column: span 1; }
+            .client-modal-content { padding: 1.5rem; max-width: 95%; }
+            .modal-header h3 { font-size: 1.4rem; }
+            .modal-field i { top: 2rem; }
+        }
+        
+        /* باقي الأنماط (شعار، تواصل، اشتراك) كما هي من السابق مع الحفاظ على التحسينات */
+        .logo-wrapper { background: linear-gradient(135deg, rgba(79,70,229,0.15), rgba(139,92,246,0.05)); backdrop-filter: blur(8px); border-radius: 2rem; padding: 0.5rem 1rem 0.5rem 1.2rem; border: 1px solid rgba(139,92,246,0.3); transition: all 0.4s ease; }
+        .logo-wrapper:hover { transform: scale(1.02); border-color: rgba(139,92,246,0.6); box-shadow: 0 8px 25px rgba(139,92,246,0.2); }
+        .crown-icon { filter: drop-shadow(0 0 8px rgba(79,70,229,0.6)); transition: all 0.3s; }
+        .logo-wrapper:hover .crown-icon { filter: drop-shadow(0 0 15px rgba(139,92,246,0.9)); transform: scale(1.05); }
+        .brand-text { background: linear-gradient(135deg, #fff, #c084fc, #a855f7); background-clip: text; -webkit-background-clip: text; color: transparent; font-weight: 900; }
+        .slogan-text { color: #a78bfa; }
+        .contact-rectangle { background: linear-gradient(135deg, #1e293b, #0f172a, #4f46e5); background-size: 200% 200%; animation: shimmerContact 3s ease infinite; border-radius: 2rem; padding: 0.6rem 1.8rem; display: inline-flex; align-items: center; gap: 0.8rem; font-weight: 800; font-size: 1rem; cursor: pointer; transition: all 0.3s; border: 1px solid rgba(139,92,246,0.6); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .contact-rectangle:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(79,70,229,0.5); border-color: #c084fc; }
+        @keyframes shimmerContact { 0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%} }
+        .contact-rectangle i { font-size: 1.2rem; color: #fbbf24; }
+        .contact-rectangle span { background: linear-gradient(135deg, #fff, #e9d5ff); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .rating-star { cursor: pointer; transition: all 0.2s; color: #4b5563; }
+        .rating-star:hover, .rating-star.active { color: #fbbf24; transform: scale(1.2); text-shadow: 0 0 5px #f59e0b; }
+        .auth-glow { background: linear-gradient(135deg, rgba(79,70,229,0.1), rgba(139,92,246,0.05)); backdrop-filter: blur(10px); border-radius: 2rem; padding: 2rem; box-shadow: 0 8px 32px rgba(0,0,0,0.2), 0 0 0 1px rgba(139,92,246,0.2); }
+        .auth-input { background: rgba(31,41,55,0.6); border: 1px solid rgba(75,85,99,0.5); transition: all 0.2s; }
+        .auth-input:focus { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.2); background: rgba(31,41,55,0.9); transform: scale(1.01); }
+        .forgot-password-link { color: #f59e0b; font-size: 0.8rem; margin-top: 0.25rem; display: inline-block; cursor: pointer; text-decoration: underline; }
+        .forgot-password-link:hover { color: #fbbf24; }
+        .code-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(16px); z-index: 1100; display: flex; align-items: center; justify-content: center; animation: fadeInScale 0.3s; }
+        .code-modal-content { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(139,92,246,0.5); border-radius: 1.5rem; padding: 1.5rem; max-width: 350px; width: 90%; text-align: center; }
+        .code-modal-content input { background: rgba(31,41,55,0.8); border: 1px solid #4f46e5; border-radius: 1rem; padding: 0.5rem; width: 100%; text-align: center; font-size: 1.2rem; letter-spacing: 2px; margin: 1rem 0; color: white; }
+        .code-error { color: #f87171; font-size: 0.8rem; }
+        
+        /* أنماط الاشتراك VIP - محسنة */
+        .subscription-fullscreen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.92); backdrop-filter: blur(20px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; animation: fadeInScale 0.3s; }
+        .subscription-container { max-width: 900px; width: 100%; background: linear-gradient(145deg, #0f172a, #020617); border-radius: 2rem; padding: 1.2rem; border: 1px solid rgba(139,92,246,0.4); box-shadow: 0 30px 50px -20px black; }
+        .plans-row { display: flex; flex-wrap: nowrap; gap: 0.8rem; justify-content: center; margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.3rem; }
+        .plan-card {
+            flex: 1;
+            min-width: 140px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 1rem;
+            padding: 0.7rem 0.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .plan-card:hover { transform: translateY(-4px) scale(1.02); border-color: rgba(139,92,246,0.6); box-shadow: 0 10px 15px -8px rgba(0,0,0,0.3); }
+        .plan-card.selected { border-color: #f59e0b; background: rgba(245,158,11,0.15); transform: translateY(-2px) scale(1.01); }
+        .plan-card i { font-size: 1.6rem; margin-bottom: 0.2rem; display: inline-block; }
+        .plan-card[data-plan="monthly"] i { color: #3b82f6; }
+        .plan-card[data-plan="yearly"] i { color: #10b981; }
+        .plan-card[data-plan="lifetime"] i { color: #f59e0b; }
+        .plan-card h3 { font-size: 1.1rem; font-weight: 800; margin: 0.2rem 0; background: linear-gradient(135deg, #fff, #cbd5e1); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .plan-price { font-size: 1.2rem; font-weight: 900; margin: 0.2rem 0; }
+        .plan-card[data-plan="monthly"] .plan-price { color: #60a5fa; }
+        .plan-card[data-plan="yearly"] .plan-price { color: #34d399; }
+        .plan-card[data-plan="lifetime"] .plan-price { color: #fbbf24; }
+        .plan-features { font-size: 0.65rem; color: #94a3b8; margin-top: 0.3rem; line-height: 1.2; }
+        .payment-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.8rem;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .payment-method-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            background: rgba(255,255,255,0.05);
+            padding: 0.6rem 0.8rem;
+            border-radius: 1rem;
+            transition: all 0.25s;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #e2e8f0;
+            cursor: default;
+        }
+        .payment-method-item:hover {
+            background: rgba(139,92,246,0.25);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px -8px rgba(0,0,0,0.4);
+        }
+        .payment-method-item i { font-size: 1.2rem; color: #fbbf24; width: 1.6rem; text-align: center; }
+        .payment-method-item .method-name { flex: 1; text-align: center; }
+        .payment-method-item.barid i { color: #eab308; }
+        .payment-method-item.stripe i { color: #635bff; }
+        .payment-method-item.cih i { color: #14b8a6; }
+        .payment-method-item.cashplus i { color: #f97316; }
+        .payment-method-item.binance i { color: #f0b90b; }
+        .payment-method-item.paypal i { color: #3b82f6; }
+        .contact-buttons { display: flex; justify-content: center; margin-top: 1.2rem; }
+        .contact-btn { background: linear-gradient(135deg, #25D366, #128C7E); color: white; padding: 0.5rem 1.5rem; border-radius: 2rem; font-weight: bold; display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; transition: all 0.3s; font-size: 0.85rem; border: none; }
+        .contact-btn:hover { transform: scale(1.05); box-shadow: 0 6px 15px #25D366; }
+        .contact-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); z-index: 1100; display: flex; align-items: center; justify-content: center; animation: fadeInScale 0.2s; }
+        .contact-modal-content { background: linear-gradient(145deg, #111827, #030712); border-radius: 2rem; padding: 1.5rem; text-align: center; border: 1px solid rgba(139,92,246,0.5); min-width: 280px; width: 90%; max-width: 380px; }
+        .contact-info-item { margin: 0.8rem 0; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 0.8rem; background: rgba(255,255,255,0.05); padding: 0.6rem 0.8rem; border-radius: 1.2rem; transition: 0.2s; white-space: nowrap; }
+        .contact-info-item:hover { background: rgba(139,92,246,0.2); animation: shake 0.3s ease-in-out; }
+        .contact-info-item i { width: 1.8rem; font-size: 1rem; color: #fbbf24; }
+        .contact-info-item a { color: #c084fc; text-decoration: none; word-break: keep-all; }
+        .close-contact-btn { background: linear-gradient(135deg, #4f46e5, #7c3aed); margin-top: 1rem; padding: 0.5rem 1.5rem; border-radius: 2rem; display: inline-block; cursor: pointer; color: white; font-weight: bold; }
+        .close-contact-btn:hover { transform: scale(1.02); background: #6366f1; }
+        .action-buttons { display: flex; gap: 0.3rem; justify-content: center; flex-wrap: wrap; }
+        .action-btn { background: none; border: none; cursor: pointer; transition: all 0.2s; padding: 0.3rem; border-radius: 0.5rem; }
+        .action-btn:hover { transform: scale(1.1); background: rgba(255,255,255,0.1); }
+        
+        @media (max-width: 768px) {
+            .plans-row { gap: 0.6rem; }
+            .plan-card { min-width: 110px; padding: 0.5rem 0.3rem; }
+            .plan-card i { font-size: 1.3rem; }
+            .plan-card h3 { font-size: 0.95rem; }
+            .plan-price { font-size: 1rem; }
+            .payment-methods-grid { gap: 0.6rem; max-width: 300px; }
+            .payment-method-item { padding: 0.5rem; font-size: 0.75rem; }
+            .payment-method-item i { font-size: 1rem; width: 1.4rem; }
+            .contact-info-item { white-space: normal; word-break: break-word; }
+        }
+        @media (max-width: 480px) {
+            .plan-card { min-width: 95px; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6 flex flex-col min-h-screen">
+
+<div id="app-root" class="max-w-7xl mx-auto w-full animate-slide-up">
+    <!-- رأس التطبيق -->
+    <div class="flex flex-wrap justify-between items-center mb-8 gap-4">
+        <div class="logo-wrapper flex items-center gap-3">
+            <div class="relative"><i class="fas fa-crown text-indigo-400 text-5xl animate-float crown-icon"></i><div class="absolute -top-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full animate-ping"></div></div>
+            <div class="flex flex-col"><h1 class="text-3xl md:text-5xl font-black tracking-tight brand-text">brandrim<span class="text-indigo-400">app</span> ✨</h1><p class="text-indigo-200/80 text-sm mt-1 flex items-center gap-1 flex-wrap slogan-text"><i class="fas fa-chart-line"></i> <span data-i18n="slogan">🎯 إدارة العملاء بذكاء واحترافية</span> 🚀</p></div>
+        </div>
+        <div class="flex items-center gap-3"><i class="fas fa-globe text-indigo-300 text-lg animate-pulse"></i>
+            <div class="lang-dropdown relative"><button id="lang-toggle" class="px-3 md:px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium transition flex items-center gap-2 backdrop-blur-sm text-sm"><span id="current-flag">🇲🇦</span> <span id="current-lang-name">العربية</span> <i class="fas fa-chevron-down text-xs"></i></button>
+                <div id="lang-menu" class="absolute top-full mt-2 left-0 bg-gray-900/95 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl z-50 hidden min-w-[140px]"><div data-lang="ar" class="lang-option flex items-center gap-3 px-4 py-2 hover:bg-indigo-500/30 rounded-xl cursor-pointer"><span class="text-xl">🇲🇦</span> العربية</div><div data-lang="en" class="lang-option flex items-center gap-3 px-4 py-2 hover:bg-indigo-500/30 rounded-xl cursor-pointer"><span class="text-xl">🇬🇧</span> English</div><div data-lang="fr" class="lang-option flex items-center gap-3 px-4 py-2 hover:bg-indigo-500/30 rounded-xl cursor-pointer"><span class="text-xl">🇫🇷</span> Français</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- مستطيل تواصل معنا -->
+    <div class="flex justify-center mb-8"><div id="contact-rectangle" class="contact-rectangle"><i class="fas fa-headset"></i><span data-i18n="contact_us">تواصل معنا</span><i class="fas fa-arrow-left"></i></div></div>
+
+    <!-- شاشة المصادقة -->
+    <div id="auth-section" class="auth-glow transition-all duration-300 animate-scale-in">
+        <div class="flex justify-center gap-4 mb-8 border-b border-white/10 pb-3"><button id="show-login-btn" class="tab-btn font-bold py-2 px-4 md:px-6 rounded-full transition-all bg-indigo-600 shadow-md text-white text-sm md:text-base"><i class="fas fa-sign-in-alt ml-2"></i><span data-i18n="login">🔐 تسجيل الدخول</span></button><button id="show-register-btn" class="tab-btn font-bold py-2 px-4 md:px-6 rounded-full transition-all bg-emerald-500 text-white shadow-md hover:bg-emerald-600 text-sm md:text-base"><i class="fas fa-user-plus ml-2"></i><span data-i18n="register">📝 إنشاء حساب</span></button></div>
+        <div id="login-form-container"><div class="bg-white/5 rounded-2xl p-4 md:p-8 border border-white/10"><h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-6"><span class="bg-gradient-to-r from-indigo-300 via-purple-300 to-pink-300 bg-clip-text text-transparent animate-glow"><i class="fas fa-key ml-2"></i><span data-i18n="welcome_back">👋 مرحباً بعودتك</span></span></h2><div class="space-y-4"><div><label class="block text-indigo-100 mb-1"><i class="fas fa-envelope ml-1"></i> <span data-i18n="email">📧 البريد الإلكتروني</span></label><input type="email" id="login-email" class="w-full auth-input rounded-xl px-4 py-2 text-white" placeholder="example@domain.com"></div><div><label class="block text-indigo-100 mb-1"><i class="fas fa-lock ml-1"></i> <span data-i18n="password">🔒 الرقم السري</span></label><input type="password" id="login-password" class="w-full auth-input rounded-xl px-4 py-2 text-white" placeholder="********"></div><div class="text-left"><span id="forgot-password-link" class="forgot-password-link"><span data-i18n="forgot_password">نسيت كلمة المرور؟</span></span></div><button id="do-login" class="w-full bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-700 hover:to-indigo-600 text-white font-bold py-2 rounded-xl shadow-lg transition-all transform hover:scale-105"><i class="fas fa-arrow-left ml-2"></i> <span data-i18n="login_btn">🚪 دخول</span> ✨</button></div></div></div>
+        <div id="register-form-container" class="hidden"><div class="bg-white/5 rounded-2xl p-4 md:p-8 border border-white/10"><h2 class="text-2xl md:text-3xl font-bold text-white text-center mb-6"><span class="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-300 bg-clip-text text-transparent animate-glow"><i class="fas fa-user-astronaut ml-2"></i><span data-i18n="new_account">🚀 حساب جديد</span></span></h2><div class="space-y-4"><div><label class="block text-indigo-100 mb-1"><i class="fas fa-envelope ml-1"></i> <span data-i18n="email">📧 البريد الإلكتروني</span></label><input type="email" id="reg-email" class="w-full auth-input rounded-xl px-4 py-2 text-white"></div><div><label class="block text-indigo-100 mb-1"><i class="fas fa-lock ml-1"></i> <span data-i18n="password">🔒 الرقم السري</span></label><input type="password" id="reg-password" class="w-full auth-input rounded-xl px-4 py-2 text-white"></div><div><label class="block text-indigo-100 mb-1"><i class="fas fa-check-circle ml-1"></i> <span data-i18n="confirm_password">✅ تأكيد الرقم السري</span></label><input type="password" id="reg-confirm" class="w-full auth-input rounded-xl px-4 py-2 text-white"></div><button id="do-register" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-2 rounded-xl shadow-lg transition-all transform hover:scale-105"><i class="fas fa-user-check ml-2"></i> <span data-i18n="signup_btn">📝 تسجيل</span> 🎊</button></div></div></div>
+    </div>
+
+    <!-- لوحة التحكم -->
+    <div id="dashboard-section" class="hidden glass-card p-4 md:p-8 animate-scale-in">
+        <div class="flex flex-wrap justify-between items-center border-b border-white/10 pb-4 mb-6"><div class="flex items-center gap-4"><div class="relative"><img id="profile-avatar" class="profile-avatar w-10 h-10 md:w-12 md:h-12" src="https://ui-avatars.com/api/?background=4f46e5&color=fff&bold=true&size=48&name=User"><label for="avatar-upload" class="absolute -bottom-1 -right-1 bg-indigo-600 rounded-full p-1 cursor-pointer hover:bg-indigo-500 transition"><i class="fas fa-camera text-white text-xs"></i><input type="file" id="avatar-upload" accept="image/*" class="hidden"></label></div><div><p class="text-indigo-200 text-xs md:text-sm"><span data-i18n="welcome">👋 مرحباً</span></p><h3 id="dashboard-user-email" class="text-white font-bold text-sm md:text-xl break-all">user@example.com</h3></div></div><button id="logout-btn" class="bg-red-500/80 hover:bg-red-600 text-white px-3 md:px-5 py-2 rounded-full font-semibold shadow-md flex items-center gap-2 text-sm"><i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">🚪 خروج</span></button></div>
+        <div id="notifications-area" class="mb-6 space-y-3"></div>
+        <div class="mb-6 flex justify-end gap-3"><button id="open-add-client-modal" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 md:px-6 py-2 rounded-xl shadow-lg flex items-center gap-2 text-sm md:text-base font-semibold transition-all transform hover:scale-105"><i class="fas fa-plus-circle"></i> <span data-i18n="add_new_client">➕ إضافة عميل جديد</span></button><button id="subscription-btn" class="vip-btn"><i class="fas fa-crown"></i> <span data-i18n="subscription">VIP اشتراك</span> ✨</button></div>
+        
+        <!-- بطاقات الإحصائيات -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-users text-indigo-300"></i></div><div class="stat-number"><span id="total-clients-count">0</span></div><div class="stat-label"><span data-i18n="total_clients">إجمالي العملاء</span> 👥</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-hourglass-half text-amber-300"></i></div><div class="stat-number"><span id="expiring-count">0</span></div><div class="stat-label"><span data-i18n="expiring_soon">ينتهي قريباً</span> ⏳</div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-coins text-emerald-300"></i></div><div class="stat-number"><span id="total-revenue">0.00</span></div><div class="stat-label"><span data-i18n="total_revenue">إجمالي الإيرادات</span> 💰 <span id="currency-symbol-stat">درهم</span></div></div>
+            <div class="stat-card"><div class="stat-icon"><i class="fas fa-globe text-sky-300"></i></div><div class="stat-number"><span id="countries-count">0</span></div><div class="stat-label"><span data-i18n="countries">الدول</span> 🌍</div></div>
+        </div>
+        
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-6"><div class="flex gap-2 flex-wrap items-center"><div class="flex gap-1 bg-white/10 rounded-full p-1 backdrop-blur-sm"><button data-currency="MAD" class="currency-btn px-2 md:px-3 py-1.5 rounded-full text-xs md:text-sm font-medium transition flex items-center gap-1 hover:bg-white/20"><span>🇲🇦</span> درهم</button><button data-currency="USD" class="currency-btn px-2 md:px-3 py-1.5 rounded-full text-xs md:text-sm font-medium transition flex items-center gap-1 hover:bg-white/20"><span>$</span> USD</button><button data-currency="EUR" class="currency-btn px-2 md:px-3 py-1.5 rounded-full text-xs md:text-sm font-medium transition flex items-center gap-1 hover:bg-white/20"><span>€</span> EUR</button></div><button id="export-csv-btn" class="bg-green-600/80 hover:bg-green-600 text-white px-3 py-1.5 rounded-full text-sm flex items-center gap-1"><i class="fas fa-file-csv"></i> CSV</button><button id="export-json-btn" class="bg-blue-600/80 hover:bg-blue-600 text-white px-3 py-1.5 rounded-full text-sm flex items-center gap-1"><i class="fas fa-file-code"></i> JSON</button><button id="import-json-btn" class="bg-purple-600/80 hover:bg-purple-600 text-white px-3 py-1.5 rounded-full text-sm flex items-center gap-1"><i class="fas fa-upload"></i> استيراد</button><input type="file" id="import-file" accept=".json" class="hidden"></div></div>
+        <div class="flex flex-wrap gap-3 mb-6 items-center justify-between"><div class="relative flex-1 min-w-[200px]"><i class="fas fa-search absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"></i><input type="text" id="search-input" placeholder="🔍 بحث بالاسم، البريد، الهاتف، الخدمة، الدولة..." class="w-full bg-gray-800/80 border border-gray-600 rounded-xl py-2 pr-10 pl-4 text-white focus:border-indigo-400 text-sm"></div></div>
+        
+        <!-- تقييم 5 نجوم -->
+        <div class="flex justify-center mb-4"><div class="flex gap-2 items-center bg-white/5 px-4 py-2 rounded-full"><span class="text-gray-300 text-sm" data-i18n="rate_app">قيم التطبيق:</span><div id="rating-stars" class="flex gap-2"><i class="fas fa-star rating-star text-xl" data-value="1"></i><i class="fas fa-star rating-star text-xl" data-value="2"></i><i class="fas fa-star rating-star text-xl" data-value="3"></i><i class="fas fa-star rating-star text-xl" data-value="4"></i><i class="fas fa-star rating-star text-xl" data-value="5"></i></div></div></div>
+
+        <div class="bg-gray-900/50 rounded-2xl p-3 md:p-5 border border-indigo-500/30"><div class="flex items-center gap-2 mb-4"><i class="fas fa-table-list text-indigo-300 text-lg"></i><h2 class="text-lg md:text-xl font-bold text-white"><span data-i18n="clients_list">📋 قائمة العملاء</span> ✨</h2></div><div class="client-table-wrapper"><table class="client-table w-full text-white border-collapse text-sm md:text-base"><thead class="bg-indigo-900/40 text-indigo-200"><th>#</th><th><span data-i18n="client_name">👤 الاسم</span></th><th><span data-i18n="email">📧 البريد</span></th><th><span data-i18n="phone">📞 الهاتف</span></th><th><span data-i18n="service_type">🛠️ الخدمة</span></th><th><span data-i18n="country">🌍 الدولة</span></th><th><span data-i18n="start_date">📅 البداية</span></th><th><span data-i18n="end_date">⏰ النهاية</span></th><th><span data-i18n="remaining">⏳ المتبقي</span></th><th><span data-i18n="price">💰 الثمن</span></th><th class="text-center"><span data-i18n="actions">⚙️ إجراءات</span></th></thead><tbody id="clients-table-body">:<td colspan="11" class="text-center p-6 text-indigo-200"><i class="fas fa-spinner fa-pulse"></i> <span data-i18n="loading">جاري التحميل...</span>:</tbody>}</div><div id="clients-feedback" class="mt-3 text-sm"></div></div>
+    </div>
+</div>
+
+<!-- تذييل -->
+<div class="footer"><p class="text-gray-400 text-xs md:text-sm flex items-center justify-center gap-2 flex-wrap"><i class="fas fa-copyright"></i> 2025 <span class="font-bold text-indigo-300">brandrim</span> <span data-i18n="copyright">جميع الحقوق محفوظة</span> <i class="fas fa-heart text-red-400 animate-pulse"></i></p></div>
+
+<!-- مودال إضافة/تعديل العميل - صفحة كاملة بتصميم متقدم -->
+<div id="client-modal" class="client-modal-glass hidden">
+    <div class="client-modal-content">
+        <div class="modal-header">
+            <h3 id="modal-title"><i class="fas fa-user-plus text-indigo-400"></i> <span data-i18n="add_client">إضافة عميل</span> 🚀</h3>
+            <button id="close-modal" class="close-modal-btn">&times;</button>
+        </div>
+        <div class="form-grid">
+            <div class="modal-field"><i class="fas fa-user"></i><label data-i18n="client_name">👤 اسم الزبون *</label><input type="text" id="modal-client-name" placeholder="أدخل الاسم الكامل"></div>
+            <div class="modal-field"><i class="fas fa-envelope"></i><label data-i18n="email">📧 البريد الإلكتروني</label><input type="email" id="modal-email" placeholder="example@domain.com"></div>
+            <div class="modal-field"><i class="fas fa-phone-alt"></i><label data-i18n="phone">📞 رقم الهاتف</label><input type="tel" id="modal-phone" placeholder="+212 6XX XXX XXX"></div>
+            <div class="modal-field"><i class="fas fa-concierge-bell"></i><label data-i18n="service_type">🛠️ نوع الخدمة</label><input type="text" id="modal-service" placeholder="مثل: تصميم مواقع، تسويق إلكتروني"></div>
+            <div class="modal-field"><i class="fas fa-globe"></i><label data-i18n="country">🌍 الدولة</label><select id="modal-country" class="appearance-none"><option value="">-- اختر الدولة --</option></select></div>
+            <div class="modal-field"><i class="fas fa-clock"></i><label data-i18n="duration">⏱️ المدة</label><select id="modal-duration" class="appearance-none"><option value="24h">⏱️ 24 ساعة</option><option value="1m">📅 شهر واحد</option><option value="3m">📆 3 أشهر</option><option value="6m">🗓️ 6 أشهر</option><option value="12m">📅 12 شهر</option></select></div>
+            <div class="modal-field"><i class="fas fa-calendar-alt"></i><label data-i18n="start_date">📅 تاريخ البداية</label><input type="text" id="modal-start-date" placeholder="YYYY-MM-DD"></div>
+            <div class="modal-field"><i class="fas fa-calendar-check"></i><label data-i18n="end_date">⏰ تاريخ النهاية</label><input type="text" id="modal-end-date" readonly placeholder="يتحدد تلقائياً"></div>
+            <div class="modal-field"><i class="fas fa-money-bill-wave"></i><label data-i18n="price">💰 الثمن (درهم)</label><input type="number" step="0.01" id="modal-price" placeholder="0.00"></div>
+            <div class="modal-field full-width"><i class="fas fa-sticky-note"></i><label data-i18n="notes">📝 ملاحظات إضافية</label><textarea id="modal-notes" rows="2" placeholder="أي معلومات إضافية عن العميل..."></textarea></div>
+            <input type="hidden" id="modal-client-id" value="">
+        </div>
+        <div class="modal-actions">
+            <button id="save-client-btn" class="btn-save"><i class="fas fa-save"></i> <span data-i18n="save">💾 حفظ</span></button>
+            <button id="cancel-modal-btn" class="btn-cancel"><i class="fas fa-times"></i> <span data-i18n="cancel">❌ إلغاء</span></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // قائمة جميع بلدان العالم (أكثر من 190 دولة)
+    const allCountries = [
+        "أفغانستان", "ألبانيا", "الجزائر", "أندورا", "أنغولا", "أنتيغوا وباربودا", "الأرجنتين", "أرمينيا", "أستراليا", "النمسا", "أذربيجان",
+        "باهاماس", "البحرين", "بنغلاديش", "باربادوس", "روسيا البيضاء", "بلجيكا", "بليز", "بنين", "بوتان", "بوليفيا", "البوسنة والهرسك", "بوتسوانا", "البرازيل", "بروناي", "بلغاريا", "بوركينا فاسو", "بوروندي",
+        "كمبوديا", "الكاميرون", "كندا", "الرأس الأخضر", "جمهورية أفريقيا الوسطى", "تشاد", "تشيلي", "الصين", "كولومبيا", "جزر القمر", "الكونغو", "كوستاريكا", "ساحل العاج", "كرواتيا", "كوبا", "قبرص", "جمهورية التشيك",
+        "الدنمارك", "جيبوتي", "دومينيكا", "جمهورية الدومينيكان", "الإكوادور", "مصر", "السلفادور", "غينيا الاستوائية", "إريتريا", "إستونيا", "إسواتيني", "إثيوبيا",
+        "فيجي", "فنلندا", "فرنسا", "الغابون", "غامبيا", "جورجيا", "ألمانيا", "غانا", "اليونان", "غرينادا", "غواتيمالا", "غينيا", "غينيا بيساو", "غيانا",
+        "هايتي", "هندوراس", "المجر", "آيسلندا", "الهند", "إندونيسيا", "إيران", "العراق", "أيرلندا", "إسرائيل", "إيطاليا",
+        "جامايكا", "اليابان", "الأردن", "كازاخستان", "كينيا", "كيريباتي", "الكويت", "قيرغيزستان",
+        "لاوس", "لاتفيا", "لبنان", "ليسوتو", "ليبيريا", "ليبيا", "ليختنشتاين", "ليتوانيا", "لوكسمبورغ",
+        "مدغشقر", "مالاوي", "ماليزيا", "جزر المالديف", "مالي", "مالطا", "جزر مارشال", "موريتانيا", "موريشيوس", "المكسيك", "ميكرونيسيا", "مولدوفا", "موناكو", "منغوليا", "الجبل الأسود", "المغرب", "موزمبيق", "ميانمار",
+        "ناميبيا", "ناورو", "نيبال", "هولندا", "نيوزيلندا", "نيكاراغوا", "النيجر", "نيجيريا", "كوريا الشمالية", "مقدونيا الشمالية", "النرويج",
+        "عمان", "باكستان", "بالاو", "فلسطين", "بنما", "بابوا غينيا الجديدة", "باراغواي", "بيرو", "الفلبين", "بولندا", "البرتغال",
+        "قطر", "رومانيا", "روسيا", "رواندا",
+        "سانت كيتس ونيفيس", "سانت لوسيا", "سانت فينسنت والغرينادين", "ساموا", "سان مارينو", "ساو تومي وبرينسيب", "السعودية", "السنغال", "صربيا", "سيشل", "سيراليون", "سنغافورة", "سلوفاكيا", "سلوفينيا", "جزر سليمان", "الصومال", "جنوب أفريقيا", "كوريا الجنوبية", "جنوب السودان", "إسبانيا", "سريلانكا", "السودان", "سورينام", "السويد", "سويسرا", "سوريا",
+        "تايوان", "طاجيكستان", "تنزانيا", "تايلاند", "تيمور الشرقية", "توغو", "تونغا", "ترينيداد وتوباغو", "تونس", "تركيا", "تركمانستان", "توفالو",
+        "أوغندا", "أوكرانيا", "الإمارات العربية المتحدة", "المملكة المتحدة", "الولايات المتحدة", "الأوروغواي", "أوزبكستان",
+        "فانواتو", "الفاتيكان", "فنزويلا", "فيتنام",
+        "اليمن", "زامبيا", "زيمبابوي"
+    ];
+
+    const paymentMethods = [
+        { id: "barid", name: "بريد بنك", icon: "fas fa-envelope", class: "barid" },
+        { id: "stripe", name: "stripe", icon: "fab fa-stripe", class: "stripe" },
+        { id: "cih", name: "بنك CIH", icon: "fas fa-university", class: "cih" },
+        { id: "cashplus", name: "كاش بليس", icon: "fas fa-money-bill-wave", class: "cashplus" },
+        { id: "binance", name: "Binance", icon: "fab fa-bitcoin", class: "binance" },
+        { id: "paypal", name: "PayPal", icon: "fab fa-paypal", class: "paypal" }
+    ];
+
+    const USERS_DB = "brandrimapp_final_v9";
+    let currentLang = localStorage.getItem('app_lang') || 'ar';
+    let currentCurrency = localStorage.getItem('app_currency') || 'MAD';
+    let searchQuery = "";
+
+    const currencySymbols = { MAD: 'درهم', USD: '$', EUR: '€' };
+    function formatPrice(priceMAD) { let val = priceMAD; if (currentCurrency === 'USD') val = priceMAD * 0.1; else if (currentCurrency === 'EUR') val = priceMAD * 0.092; return `${val.toFixed(2)} ${currencySymbols[currentCurrency]}`; }
+
+    // دوال قاعدة البيانات (نفس السابق)
+    function initDB() { if (!localStorage.getItem(USERS_DB)) localStorage.setItem(USERS_DB, JSON.stringify([])); }
+    function getUsers() { return JSON.parse(localStorage.getItem(USERS_DB)) || []; }
+    function saveUsers(users) { localStorage.setItem(USERS_DB, JSON.stringify(users)); }
+    function findUserByEmail(email) { return getUsers().find(u => u.email === email); }
+    function addUser(email, password) { const users = getUsers(); if (users.find(u => u.email === email)) return { success: false, message: "Email exists" }; const name = email.split('@')[0]; const newUser = { id: Date.now().toString(), name, email, password, clients: [], profilePicture: null, notificationDismissed: {}, unlockedThresholds: [] }; users.push(newUser); saveUsers(users); return { success: true, user: newUser }; }
+    function authenticate(email, password) { const user = findUserByEmail(email); if (user && user.password === password) return { success: true, user }; return { success: false }; }
+    function updateUserProfilePicture(userId, pictureData) { const users = getUsers(); const idx = users.findIndex(u => u.id === userId); if (idx === -1) return false; users[idx].profilePicture = pictureData; saveUsers(users); return true; }
+    function updateUserClients(userId, clients) { const users = getUsers(); const idx = users.findIndex(u => u.id === userId); if (idx === -1) return false; users[idx].clients = clients; saveUsers(users); return true; }
+    function addClientToUser(userId, clientData) { const user = getUsers().find(u => u.id === userId); if (!user) return false; const newClient = { id: Date.now().toString(), ...clientData }; const updated = [...user.clients, newClient]; return updateUserClients(userId, updated); }
+    function updateClient(userId, clientId, newData) { const user = getUsers().find(u => u.id === userId); if (!user) return false; const updated = user.clients.map(c => c.id === clientId ? { ...c, ...newData } : c); return updateUserClients(userId, updated); }
+    function deleteClient(userId, clientId) { const user = getUsers().find(u => u.id === userId); if (!user) return false; const filtered = user.clients.filter(c => c.id !== clientId); return updateUserClients(userId, filtered); }
+    const SESSION_KEY = "brandrim_session";
+    function setSession(userId) { sessionStorage.setItem(SESSION_KEY, userId); }
+    function getSession() { return sessionStorage.getItem(SESSION_KEY); }
+    function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
+    function getLoggedInUser() { const id = getSession(); if (!id) return null; return getUsers().find(u => u.id === id) || null; }
+
+    // حدود العملاء
+    const thresholdCodes = { 5: "1990", 50: "2000", 100: "2010", 1000: "2020" };
+    const thresholds = [5, 50, 100, 1000];
+    function autoUnlockThresholds(user) { let changed = false; const currentCount = user.clients.length; for (let th of thresholds) { if (currentCount >= th && !user.unlockedThresholds.includes(th)) { user.unlockedThresholds.push(th); changed = true; } } if (changed) { const users = getUsers(); const idx = users.findIndex(u => u.id === user.id); if (idx !== -1) { users[idx].unlockedThresholds = user.unlockedThresholds; saveUsers(users); } } }
+    function canAddClient(user, newCount) { for (let th of thresholds) { if (newCount === th && !user.unlockedThresholds.includes(th)) return th; } return null; }
+    function showCodeModal(threshold, onSuccess) { const modalDiv = document.createElement('div'); modalDiv.className = 'code-modal'; modalDiv.innerHTML = `<div class="code-modal-content"><i class="fas fa-lock text-amber-400 text-3xl mb-2"></i><h3 class="text-xl font-bold text-white">${t('upgrade_required')}</h3><p class="text-gray-300 text-sm mt-2">${t('enter_code_message').replace('{threshold}', threshold)}</p><input type="text" id="code-input" placeholder="****" maxlength="4" class="text-center text-2xl tracking-widest"><div id="code-error" class="code-error"></div><div class="flex gap-2 mt-4"><button id="code-submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-xl transition">${t('submit')}</button><button id="code-cancel" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-xl transition">${t('cancel')}</button></div></div>`; document.body.appendChild(modalDiv); const input = modalDiv.querySelector('#code-input'); const submitBtn = modalDiv.querySelector('#code-submit'); const cancelBtn = modalDiv.querySelector('#code-cancel'); const errorDiv = modalDiv.querySelector('#code-error'); const expectedCode = thresholdCodes[threshold]; function checkCode() { const code = input.value.trim(); if (code === expectedCode) { modalDiv.remove(); onSuccess(true); } else { errorDiv.innerText = t('wrong_code'); input.value = ''; input.focus(); } } submitBtn.onclick = checkCode; cancelBtn.onclick = () => { modalDiv.remove(); onSuccess(false); }; input.onkeypress = (e) => { if (e.key === 'Enter') checkCode(); }; input.focus(); }
+
+    // دوال المدة والإشعارات
+    function addDurationToDate(startDate, durationValue) { const date = new Date(startDate); if (isNaN(date)) return null; switch(durationValue) { case '24h': date.setDate(date.getDate() + 1); break; case '1m': date.setMonth(date.getMonth() + 1); break; case '3m': date.setMonth(date.getMonth() + 3); break; case '6m': date.setMonth(date.getMonth() + 6); break; case '12m': date.setMonth(date.getMonth() + 12); break; default: return null; } return date.toISOString().split('T')[0]; }
+    function updateEndDateFromDuration() { const startDate = document.getElementById('modal-start-date').value; const duration = document.getElementById('modal-duration').value; if (startDate && duration) { const endDate = addDurationToDate(startDate, duration); if (endDate) document.getElementById('modal-end-date').value = endDate; } }
+    function getDaysRemaining(endDateStr) { if (!endDateStr) return null; const today = new Date(); today.setHours(0,0,0,0); const end = new Date(endDateStr); if (isNaN(end)) return null; return Math.ceil((end - today) / (1000*60*60*24)); }
+    function getClientStatus(days) { if (days === null) return { class: '', label: '—', icon: 'fa-question' }; if (days < 0) return { class: 'status-expired', label: t('expired'), icon: 'fa-skull-crosswalk' }; if (days <= 7) return { class: 'status-expiring', label: t('expiring_soon'), icon: 'fa-exclamation-triangle' }; return { class: 'status-active', label: t('active'), icon: 'fa-check-circle' }; }
+    function filterClients(clients, query) { if (!query.trim()) return clients; const q = query.trim().toLowerCase(); return clients.filter(c => (c.name && c.name.toLowerCase().includes(q)) || (c.email && c.email.toLowerCase().includes(q)) || (c.phone && c.phone.toLowerCase().includes(q)) || (c.serviceType && c.serviceType.toLowerCase().includes(q)) || (c.country && c.country.toLowerCase().includes(q)) || (c.notes && c.notes.toLowerCase().includes(q))); }
+
+    function renderNotifications() { const user = getLoggedInUser(); const container = document.getElementById('notifications-area'); if (!user) { container.innerHTML = ''; return; } const clients = user.clients || []; const expiringClients = clients.filter(c => { const days = getDaysRemaining(c.endDate); return days !== null && days <= 7 && days >= 0; }); const dismissed = user.notificationDismissed || {}; const activeNotifications = expiringClients.filter(c => !dismissed[c.id]); if (activeNotifications.length === 0) { container.innerHTML = ''; return; } container.innerHTML = `<div class="mb-2 flex items-center gap-2 text-amber-300"><i class="fas fa-bell animate-pulse"></i><span class="font-bold text-sm">${t('notifications_title')}</span></div>` + activeNotifications.map(client => { const daysLeft = getDaysRemaining(client.endDate); const message = t('expiry_reminder').replace('{name}', client.name).replace('{days}', daysLeft); const phoneRaw = client.phone ? client.phone.replace(/\D/g, '') : ''; const emailRaw = client.email || ''; return `<div class="notification-card p-3 rounded-xl flex flex-wrap items-center justify-between gap-2"><div class="flex-1 text-sm"><i class="fas fa-exclamation-triangle text-amber-400 ml-2"></i><span class="font-semibold text-white">${message}</span></div><div class="flex gap-2 flex-wrap">${phoneRaw ? `<button onclick="copyToClipboard('${phoneRaw.replace(/'/g, "\\'")}', 'phone')" class="copy-phone-btn text-white px-3 py-1 rounded-lg flex items-center gap-1 text-xs"><i class="fas fa-phone-alt"></i> ${t('copy_phone')}</button>` : ''}${emailRaw ? `<button onclick="copyToClipboard('${emailRaw.replace(/'/g, "\\'")}', 'email')" class="copy-email-btn text-white px-3 py-1 rounded-lg flex items-center gap-1 text-xs"><i class="fas fa-envelope"></i> ${t('copy_email')}</button>` : ''}<button onclick="copyFullClientInfo('${client.id}')" class="copy-all-btn text-white px-3 py-1 rounded-lg flex items-center gap-1 text-xs"><i class="fas fa-copy"></i> ${t('copy_all_info')}</button><button onclick="dismissNotification('${client.id}')" class="bg-gray-700 hover:bg-gray-600 text-white px-2 py-1 rounded-lg text-xs"><i class="fas fa-check"></i> ${t('dismiss')}</button></div></div>`; }).join(''); }
+    window.copyFullClientInfo = (clientId) => { const user = getLoggedInUser(); const client = user.clients.find(c => c.id === clientId); if (!client) return; const info = `${t('client_name')}: ${client.name}\n${t('email')}: ${client.email}\n${t('phone')}: ${client.phone}\n${t('service_type')}: ${client.serviceType}\n${t('country')}: ${client.country}\n${t('start_date')}: ${client.startDate}\n${t('end_date')}: ${client.endDate}\n${t('price')}: ${formatPrice(client.price)}\n${t('notes')}: ${client.notes}`; navigator.clipboard.writeText(info).then(() => showToast(t('all_copied'), 'success')).catch(() => showToast(t('copy_error'), 'error')); };
+    window.copyToClipboard = (text, type) => { navigator.clipboard.writeText(text).then(() => { let msg = type==='phone'?t('phone_copied'):type==='email'?t('email_copied'):t('all_copied'); showToast(msg,'success'); }).catch(()=>showToast(t('copy_error'),'error')); };
+    window.dismissNotification = (clientId) => { const user = getLoggedInUser(); if (!user) return; const dismissed = user.notificationDismissed || {}; dismissed[clientId] = true; const users = getUsers(); const idx = users.findIndex(u => u.id === user.id); if (idx !== -1) { users[idx].notificationDismissed = dismissed; saveUsers(users); renderNotifications(); } };
+    function exportToCSV() { const user = getLoggedInUser(); if (!user || user.clients.length === 0) return showToast(t('no_data'), 'error'); const headers = ['#', t('client_name'), t('email'), t('phone'), t('service_type'), t('country'), t('start_date'), t('end_date'), t('remaining'), t('price')]; const rows = user.clients.map((c, idx) => [idx+1, c.name, c.email, c.phone, c.serviceType, c.country, c.startDate, c.endDate, getDaysRemaining(c.endDate) !== null ? getDaysRemaining(c.endDate) + ' ' + t('days_left') : '—', c.price ? c.price + ' MAD' : '—']); const csvContent = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n'); const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.setAttribute('download', `clients_${new Date().toISOString()}.csv`); document.body.appendChild(link); link.click(); document.body.removeChild(link); showToast(t('export_success'), 'success'); }
+    function exportToJSON() { const user = getLoggedInUser(); if (!user) return; const dataStr = JSON.stringify(user.clients, null, 2); const blob = new Blob([dataStr], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.setAttribute('download', `clients_${new Date().toISOString()}.json`); document.body.appendChild(link); link.click(); document.body.removeChild(link); showToast(t('export_success'), 'success'); }
+    function importFromJSON(file) { const reader = new FileReader(); reader.onload = (e) => { try { const imported = JSON.parse(e.target.result); if (Array.isArray(imported)) { const user = getLoggedInUser(); if (user) { updateUserClients(user.id, imported); autoUnlockThresholds(user); renderClientsTable(); showToast(t('import_success'), 'success'); } else showToast(t('error'), 'error'); } else showToast(t('invalid_format'), 'error'); } catch(err) { showToast(t('invalid_json'), 'error'); } }; reader.readAsText(file); }
+
+    function renderClientsTable() { const user = getLoggedInUser(); const tbody = document.getElementById('clients-table-body'); if (!user) { tbody.innerHTML = `:<td colspan="11" class="text-center p-4 text-indigo-200">${t('loading')}<\/td>`; return; } const allClients = user.clients || []; const filtered = filterClients(allClients, searchQuery); if (filtered.length === 0) { tbody.innerHTML = `:<td colspan="11" class="text-center p-6 text-indigo-200 italic">✨ ${t('no_clients')} ✨<\/td><\/tr>`; } else { tbody.innerHTML = filtered.map((client, idx) => { const days = getDaysRemaining(client.endDate); const status = getClientStatus(days); const remainingText = days !== null ? (days < 0 ? t('expired') : `${days} ${t('days_left')}`) : '—'; return `<tr class="border-b border-white/10 hover:bg-white/5 transition"><td class="p-2 font-mono font-bold text-indigo-300">${idx+1}<\/td><td class="p-2 font-medium">${escapeHtml(client.name || '—')}<\/td><td class="p-2">${escapeHtml(client.email || '—')}<\/td><td class="p-2">${escapeHtml(client.phone || '—')}<\/td><td class="p-2">${escapeHtml(client.serviceType || '—')}<\/td><td class="p-2">${escapeHtml(client.country || '—')}<\/td><td class="p-2">${client.startDate ? formatDate(client.startDate) : '—'}<\/td><td class="p-2">${client.endDate ? formatDate(client.endDate) : '—'}<\/td><td class="p-2"><span class="badge ${status.class}"><i class="fas ${status.icon}"></i> ${remainingText}<\/span><\/td><td class="p-2">${client.price ? formatPrice(client.price) : '—'}<\/td><td class="p-2 text-center"><div class="action-buttons"><button onclick="editClient('${client.id}')" class="action-btn text-indigo-300 hover:text-indigo-100" title="${t('edit')}"><i class="fas fa-edit text-base"></i></button><button onclick="shareClient('${client.id}')" class="action-btn text-blue-400 hover:text-blue-300" title="${t('share')}"><i class="fas fa-share-alt text-base"></i></button><button onclick="copyFullClientInfo('${client.id}')" class="action-btn text-green-400 hover:text-green-300" title="${t('copy_all_info')}"><i class="fas fa-copy text-base"></i></button><button onclick="deleteClientHandler('${client.id}')" class="action-btn text-red-400 hover:text-red-300" title="${t('delete')}"><i class="fas fa-trash-alt text-base"></i></button></div><\/td><\/tr>`; }).join(''); } updateStats(allClients); renderNotifications(); }
+    function formatDate(dateStr) { if (!dateStr) return ''; const parts = dateStr.split('-'); if(parts.length!==3) return dateStr; return `${parts[2]}/${parts[1]}/${parts[0]}`; }
+    function updateStats(allClients) { const totalMAD = allClients.reduce((s,c) => s + (parseFloat(c.price)||0), 0); let total = totalMAD; if (currentCurrency === 'USD') total = totalMAD * 0.1; else if (currentCurrency === 'EUR') total = totalMAD * 0.092; document.getElementById('total-clients-count').innerText = allClients.length; document.getElementById('total-revenue').innerText = total.toFixed(2); document.getElementById('currency-symbol-stat').innerText = currencySymbols[currentCurrency]; const expiring = allClients.filter(c => { const d = getDaysRemaining(c.endDate); return d !== null && d <= 7 && d >= 0; }).length; document.getElementById('expiring-count').innerText = expiring; const uniqueCountries = new Set(allClients.map(c => c.country).filter(c => c && c.trim())); document.getElementById('countries-count').innerText = uniqueCountries.size; }
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+    window.shareClient = (clientId) => { const user = getLoggedInUser(); const client = user.clients.find(c => c.id === clientId); if (!client) return; const priceFormatted = formatPrice(client.price); const info = `${t('client_name')}: ${client.name}\n${t('email')}: ${client.email}\n${t('phone')}: ${client.phone}\n${t('service_type')}: ${client.serviceType}\n${t('country')}: ${client.country}\n${t('start_date')}: ${client.startDate}\n${t('end_date')}: ${client.endDate}\n${t('price')}: ${priceFormatted}\n${t('notes')}: ${client.notes}`; navigator.clipboard.writeText(info).then(() => showToast(t('share_success'), 'success')); };
+    function showToast(msg, type) { const fb = document.getElementById('clients-feedback'); fb.innerHTML = `<div class="bg-gray-800/80 p-2 rounded-lg text-center text-sm text-${type==='success'?'emerald-300':'red-300'}">${msg}</div>`; setTimeout(() => fb.innerHTML = '', 2500); }
+
+    window.editClient = (clientId) => { const user = getLoggedInUser(); const client = user.clients.find(c => c.id === clientId); if (client) { document.getElementById('modal-client-id').value = client.id; document.getElementById('modal-client-name').value = client.name || ''; document.getElementById('modal-email').value = client.email || ''; document.getElementById('modal-phone').value = client.phone || ''; document.getElementById('modal-service').value = client.serviceType || ''; document.getElementById('modal-country').value = client.country || ''; document.getElementById('modal-start-date').value = client.startDate || ''; document.getElementById('modal-end-date').value = client.endDate || ''; document.getElementById('modal-price').value = client.price || ''; document.getElementById('modal-notes').value = client.notes || ''; if (client.startDate && client.endDate) { const start = new Date(client.startDate); const end = new Date(client.endDate); const diffMonths = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()); if (diffMonths === 1) document.getElementById('modal-duration').value = '1m'; else if (diffMonths === 3) document.getElementById('modal-duration').value = '3m'; else if (diffMonths === 6) document.getElementById('modal-duration').value = '6m'; else if (diffMonths === 12) document.getElementById('modal-duration').value = '12m'; else if (Math.ceil((end - start) / (1000*60*60*24)) === 1) document.getElementById('modal-duration').value = '24h'; else document.getElementById('modal-duration').value = '1m'; } document.getElementById('modal-title').innerHTML = `<i class="fas fa-user-edit"></i> <span>${t('edit_client')}</span> ✏️`; document.getElementById('client-modal').classList.remove('hidden'); initDatepickers(); } };
+    window.deleteClientHandler = (clientId) => { if (confirm(t('confirm_delete'))) { const user = getLoggedInUser(); if (user && deleteClient(user.id, clientId)) { renderClientsTable(); showToast(t('delete_success'), 'success'); } else showToast("Error", 'error'); } };
+    function openAddModal() { const today = new Date().toISOString().split('T')[0]; document.getElementById('modal-client-id').value = ''; document.getElementById('modal-client-name').value = ''; document.getElementById('modal-email').value = ''; document.getElementById('modal-phone').value = ''; document.getElementById('modal-service').value = ''; document.getElementById('modal-country').value = ''; document.getElementById('modal-start-date').value = today; document.getElementById('modal-duration').value = '1m'; document.getElementById('modal-price').value = ''; document.getElementById('modal-notes').value = ''; updateEndDateFromDuration(); document.getElementById('modal-title').innerHTML = `<i class="fas fa-user-plus"></i> <span>${t('add_client')}</span> 🚀`; document.getElementById('client-modal').classList.remove('hidden'); initDatepickers(); }
+    function initDatepickers() { flatpickr("#modal-start-date", { dateFormat: "Y-m-d", allowInput: true, locale: currentLang, onChange: () => updateEndDateFromDuration() }); flatpickr("#modal-end-date", { dateFormat: "Y-m-d", allowInput: false }); }
+    function saveClientFromModal() { const id = document.getElementById('modal-client-id').value; const name = document.getElementById('modal-client-name').value.trim(); if (!name) { alert(t('client_name') + " " + (currentLang==='ar'?'مطلوب':'required')); return; } const email = document.getElementById('modal-email').value.trim(); const phone = document.getElementById('modal-phone').value.trim(); const serviceType = document.getElementById('modal-service').value.trim(); const country = document.getElementById('modal-country').value; const startDate = document.getElementById('modal-start-date').value.trim(); const endDate = document.getElementById('modal-end-date').value.trim(); const price = parseFloat(document.getElementById('modal-price').value) || 0; const notes = document.getElementById('modal-notes').value.trim(); if (!startDate || !endDate) { alert(t('date_required')); return; } const user = getLoggedInUser(); if (!user) return; const currentCount = user.clients.length; const newCount = currentCount + (id ? 0 : 1); const needUnlock = (id ? null : canAddClient(user, newCount)); if (needUnlock) { showCodeModal(needUnlock, (success) => { if (success) { if (!user.unlockedThresholds.includes(needUnlock)) { user.unlockedThresholds.push(needUnlock); const users = getUsers(); const idx = users.findIndex(u => u.id === user.id); if (idx !== -1) { users[idx].unlockedThresholds = user.unlockedThresholds; saveUsers(users); } } const clientData = { name, email, phone, serviceType, country, startDate, endDate, price, notes }; if (id) { if (updateClient(user.id, id, clientData)) { renderClientsTable(); showToast(t('save'), 'success'); closeModal(); } else showToast("Error", 'error'); } else { if (addClientToUser(user.id, clientData)) { renderClientsTable(); showToast(t('save'), 'success'); closeModal(); } else showToast("Error", 'error'); } } else { showToast(t('upgrade_cancelled'), 'error'); } }); return; } const clientData = { name, email, phone, serviceType, country, startDate, endDate, price, notes }; if (id) { if (updateClient(user.id, id, clientData)) { renderClientsTable(); showToast(t('save'), 'success'); closeModal(); } else showToast("Error", 'error'); } else { if (addClientToUser(user.id, clientData)) { renderClientsTable(); showToast(t('save'), 'success'); closeModal(); } else showToast("Error", 'error'); } }
+    function closeModal() { document.getElementById('client-modal').classList.add('hidden'); }
+    function updateProfilePictureDisplay() { const user = getLoggedInUser(); const avatarImg = document.getElementById('profile-avatar'); if (user && user.profilePicture) { avatarImg.src = user.profilePicture; } else { const name = user ? user.name || user.email.split('@')[0] : 'User'; avatarImg.src = `https://ui-avatars.com/api/?background=4f46e5&color=fff&bold=true&size=48&name=${encodeURIComponent(name)}`; } }
+    function handleAvatarUpload(file) { if (!file) return; const reader = new FileReader(); reader.onload = (e) => { const user = getLoggedInUser(); if (user) { updateUserProfilePicture(user.id, e.target.result); updateProfilePictureDisplay(); showToast(t('profile_updated'), 'success'); } }; reader.readAsDataURL(file); }
+
+    // VIP Subscription
+    let selectedPlan = null;
+    function openSubscriptionFullscreen() { const existing = document.getElementById('vip-fullscreen-modal'); if (existing) existing.remove(); const modalDiv = document.createElement('div'); modalDiv.id = 'vip-fullscreen-modal'; modalDiv.className = 'subscription-fullscreen'; modalDiv.innerHTML = `<div class="subscription-container"><div class="flex justify-between items-center mb-2"><h2 class="text-xl md:text-2xl font-bold text-white flex items-center gap-2"><i class="fas fa-crown text-amber-400"></i> Abonnement VIP</h2><button id="close-vip-modal" class="text-gray-400 hover:text-white text-2xl">&times;</button></div><div class="plans-row"><div class="plan-card" data-plan="monthly" data-price="1" data-name="Mensuel"><i class="fas fa-calendar-alt"></i><h3>Mensuel</h3><div class="plan-price">$1 <span class="text-xs">/mois</span></div><div class="plan-features">⚡ تجديد تلقائي<br>📊 تقارير متقدمة</div></div><div class="plan-card" data-plan="yearly" data-price="5" data-name="Annuel"><i class="fas fa-calendar-check"></i><h3>Annuel</h3><div class="plan-price">$5 <span class="text-xs">/an</span></div><div class="plan-features">💰 وفر 40%<br>🚀 أولوية الدعم</div></div><div class="plan-card" data-plan="lifetime" data-price="30" data-name="À vie"><i class="fas fa-infinity"></i><h3>À vie</h3><div class="plan-price">$30</div><div class="plan-features">🌟 دعم مدى الحياة<br>🎁 تحديثات مجانية</div></div></div><div class="payment-section"><h3 class="text-base font-bold text-white mb-2">Moyens de paiement</h3><div class="payment-methods-grid" id="payment-methods-grid"></div></div><div class="contact-buttons"><div class="contact-btn" id="whatsapp-submit"><i class="fab fa-whatsapp"></i> مواصلة الدفع عبر واتساب</div></div></div>`; document.body.appendChild(modalDiv); const paymentGrid = modalDiv.querySelector('#payment-methods-grid'); paymentMethods.forEach(method => { const div = document.createElement('div'); div.className = `payment-method-item ${method.class}`; div.innerHTML = `<i class="${method.icon}"></i><span class="method-name">${method.name}</span>`; paymentGrid.appendChild(div); }); const planCards = modalDiv.querySelectorAll('.plan-card'); planCards.forEach(card => { card.onclick = () => { planCards.forEach(c => c.classList.remove('selected')); card.classList.add('selected'); selectedPlan = { plan: card.getAttribute('data-plan'), name: card.getAttribute('data-name'), price: parseInt(card.getAttribute('data-price')) }; }; }); planCards[0].classList.add('selected'); selectedPlan = { plan: planCards[0].getAttribute('data-plan'), name: planCards[0].getAttribute('data-name'), price: parseInt(planCards[0].getAttribute('data-price')) }; modalDiv.querySelector('#whatsapp-submit').onclick = () => sendSubscriptionViaWhatsApp(modalDiv); modalDiv.querySelector('#close-vip-modal').onclick = () => modalDiv.remove(); modalDiv.onclick = (e) => { if (e.target === modalDiv) modalDiv.remove(); }; }
+    function sendSubscriptionViaWhatsApp(modal) { if (!selectedPlan) { alert(t('select_plan')); return; } const user = getLoggedInUser(); const userName = user?.name || (currentLang === 'ar' ? 'العميل' : 'Client'); const userEmail = user?.email || (currentLang === 'ar' ? 'غير محدد' : 'Not provided'); const planName = selectedPlan.name; const price = selectedPlan.price; let message = currentLang === 'ar' ? `مرحباً، أرغب في الاشتراك في الباقة ${planName} ($${price}).\nالاسم: ${userName}\nالبريد الإلكتروني: ${userEmail}\nيرجى التواصل معي لإتمام الدفع.` : (currentLang === 'en' ? `Hello, I would like to subscribe to the ${planName} plan ($${price}).\nName: ${userName}\nEmail: ${userEmail}\nPlease contact me to complete the payment.` : `Bonjour, je souhaite m'abonner au forfait ${planName} ($${price}).\nNom: ${userName}\nEmail: ${userEmail}\nMerci de me contacter pour finaliser le paiement.`); const phoneNumber = '212698490007'; window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank'); modal.remove(); showToast(t('subscription_sent'), 'success'); }
+
+    function showContactModal() { const existing = document.getElementById('contact-info-modal'); if (existing) existing.remove(); const modal = document.createElement('div'); modal.className = 'contact-modal'; modal.innerHTML = `<div class="contact-modal-content"><h2 class="text-xl font-bold text-white mb-3 flex items-center justify-center gap-2"><i class="fas fa-headset text-amber-400"></i> <span data-i18n="contact_us">تواصل معنا</span></h2><div class="contact-info-item"><i class="fas fa-globe"></i><a href="https://www.brandrim.com" target="_blank">www.brandrim.com</a></div><div class="contact-info-item"><i class="fas fa-envelope"></i><a href="mailto:brandrim.com@gmail.com">brandrim.com@gmail.com</a></div><div class="contact-info-item"><i class="fas fa-phone-alt"></i><a href="tel:0698490007">0698490007</a></div><div class="close-contact-btn mx-auto" id="close-contact-modal">إغلاق</div></div>`; document.body.appendChild(modal); modal.querySelector('#close-contact-modal').onclick = () => modal.remove(); modal.onclick = (e) => { if (e.target === modal) modal.remove(); }; }
+
+    function showForgotPasswordModal() { const email = document.getElementById('login-email').value.trim(); if (!email) { alert(t('enter_email_first')); return; } const user = findUserByEmail(email); if (!user) { alert(t('email_not_found')); return; } const password = user.password; let message = currentLang === 'ar' ? `مرحباً، طلب استعادة كلمة المرور.\nالبريد الإلكتروني: ${email}\nكلمة المرور: ${password}\nيرجى الاحتفاظ بها.` : (currentLang === 'en' ? `Hello, password recovery request.\nEmail: ${email}\nPassword: ${password}\nPlease keep it safe.` : `Bonjour, demande de récupération de mot de passe.\nEmail: ${email}\nMot de passe: ${password}\nVeuillez le conserver.`); const modalDiv = document.createElement('div'); modalDiv.className = 'code-modal'; modalDiv.innerHTML = `<div class="code-modal-content"><i class="fas fa-key text-amber-400 text-3xl mb-2"></i><h3 class="text-xl font-bold text-white">${t('recover_password')}</h3><p class="text-gray-300 text-sm mt-2">${t('choose_method')}</p><div class="flex gap-2 mt-4"><button id="recover-wa" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2 rounded-xl transition"><i class="fab fa-whatsapp"></i> WhatsApp</button><button id="recover-email" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-xl transition"><i class="fas fa-envelope"></i> Email</button></div><button id="recover-cancel" class="w-full mt-3 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 rounded-xl transition">${t('cancel')}</button></div>`; document.body.appendChild(modalDiv); modalDiv.querySelector('#recover-wa').onclick = () => { const phoneNumber = '212698490007'; window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank'); modalDiv.remove(); }; modalDiv.querySelector('#recover-email').onclick = () => { const emailAddress = 'brandrim.com@gmail.com'; window.open(`mailto:${emailAddress}?subject=${encodeURIComponent(t('recovery_subject'))}&body=${encodeURIComponent(message)}`, '_blank'); modalDiv.remove(); }; modalDiv.querySelector('#recover-cancel').onclick = () => modalDiv.remove(); modalDiv.onclick = (e) => { if (e.target === modalDiv) modalDiv.remove(); }; }
+
+    function initRatingStars() { const stars = document.querySelectorAll('.rating-star'); const rating = parseInt(localStorage.getItem('user_rating')) || 0; stars.forEach(star => { const value = parseInt(star.getAttribute('data-value')); if (value <= rating) star.classList.add('active'); else star.classList.remove('active'); star.onclick = () => { const newRating = value; localStorage.setItem('user_rating', newRating); stars.forEach(s => { const val = parseInt(s.getAttribute('data-value')); if (val <= newRating) s.classList.add('active'); else s.classList.remove('active'); }); showToast(t('thank_rating'), 'success'); }; }); }
+
+    const translations = { ar: { login:"تسجيل الدخول", register:"إنشاء حساب", welcome_back:"👋 مرحباً بعودتك", email:"البريد الإلكتروني", password:"الرقم السري", login_btn:"دخول", new_account:"🚀 حساب جديد", confirm_password:"تأكيد الرقم السري", signup_btn:"تسجيل", welcome:"مرحباً", logout:"خروج", clients_list:"قائمة العملاء", add_new_client:"إضافة عميل جديد", client_name:"الاسم", phone:"الهاتف", service_type:"الخدمة", country:"الدولة", start_date:"تاريخ البداية", end_date:"تاريخ النهاية", remaining:"المتبقي", price:"الثمن", actions:"إجراءات", edit:"تعديل", delete:"حذف", share:"مشاركة", save:"حفظ", cancel:"إلغاء", add_client:"إضافة عميل", edit_client:"تعديل عميل", total_clients:"إجمالي العملاء", total_revenue:"إجمالي الإيرادات", currency_mad:"درهم", loading:"جاري التحميل...", no_clients:"لا يوجد عملاء", confirm_delete:"هل أنت متأكد من الحذف؟", delete_success:"تم الحذف", days_left:"يوم متبقي", expired:"منتهي", expiring_soon:"ينتهي قريباً", active:"نشط", date_required:"تاريخ البداية والنهاية مطلوبان", countries:"الدول", share_success:"تم نسخ معلومات العميل", no_data:"لا توجد بيانات", notes:"ملاحظات", slogan:"🎯 إدارة العملاء بذكاء واحترافية", copyright:"جميع الحقوق محفوظة", profile_updated:"تم تحديث الصورة بنجاح", notifications_title:"📢 تنبيهات: عملاء تنتهي اشتراكاتهم قريباً", expiry_reminder:"⚠️ {name} - متبقي {days} يوم على انتهاء الاشتراك", dismiss:"تم التذكير", copy_phone:"نسخ الهاتف", copy_email:"نسخ البريد", copy_all_info:"نسخ جميع المعلومات", phone_copied:"تم نسخ رقم الهاتف", email_copied:"تم نسخ البريد الإلكتروني", all_copied:"تم نسخ جميع معلومات العميل", copy_error:"حدث خطأ أثناء النسخ", export_success:"تم التصدير بنجاح", import_success:"تم الاستيراد بنجاح", invalid_format:"صيغة الملف غير صالحة", invalid_json:"ملف JSON غير صالح", error:"حدث خطأ", subscription:"VIP اشتراك", subscription_plans:"اشتراك VIP", choose_plan:"اختر الباقة المناسبة لك", monthly:"شهري", yearly:"سنوي", lifetime:"مدى الحياة", per_month:"/شهر", per_year:"/سنة", payment_methods:"طرق الدفع", select_plan:"الرجاء اختيار الباقة أولاً", subscription_sent:"تم إرسال طلب الاشتراك عبر واتساب ✅", email_sent:"تم فتح تطبيق البريد لإرسال الطلب", whatsapp_payment:"مواصلة الدفع عبر واتساب", email_payment:"مواصلة الدفع عبر البريد", contact_us:"تواصل معنا", upgrade_required:"تحتاج إلى تحديث", enter_code_message:"لإضافة أكثر من {threshold} عميل، أدخل الرمز المطلوب:", submit:"تأكيد", cancel:"إلغاء", wrong_code:"الرمز غير صحيح", upgrade_cancelled:"تم إلغاء التحديث", forgot_password:"نسيت كلمة المرور؟", enter_email_first:"الرجاء إدخال البريد الإلكتروني أولاً", email_not_found:"البريد الإلكتروني غير مسجل", recover_password:"استعادة كلمة المرور", choose_method:"اختر طريقة الاستلام", recovery_subject:"طلب استعادة كلمة المرور", rate_app:"قيم التطبيق:", thank_rating:"شكراً لتقييمك! 🌟" }, en: { login:"Login", register:"Sign Up", welcome_back:"👋 Welcome Back", email:"Email", password:"Password", login_btn:"Login", new_account:"🚀 Create Account", confirm_password:"Confirm Password", signup_btn:"Sign Up", welcome:"Welcome", logout:"Logout", clients_list:"Clients", add_new_client:"Add New Client", client_name:"Name", phone:"Phone", service_type:"Service", country:"Country", start_date:"Start Date", end_date:"End Date", remaining:"Remaining", price:"Price", actions:"Actions", edit:"Edit", delete:"Delete", share:"Share", save:"Save", cancel:"Cancel", add_client:"Add Client", edit_client:"Edit Client", total_clients:"Total Clients", total_revenue:"Revenue", currency_mad:"MAD", loading:"Loading...", no_clients:"No clients", confirm_delete:"Are you sure?", delete_success:"Deleted", days_left:"days left", expired:"Expired", expiring_soon:"Expiring soon", active:"Active", date_required:"Start and End dates required", countries:"Countries", share_success:"Client info copied", no_data:"No data", notes:"Notes", slogan:"🎯 Smart & Professional Client Management", copyright:"All rights reserved", profile_updated:"Profile picture updated", notifications_title:"📢 Alerts: Subscriptions ending soon", expiry_reminder:"⚠️ {name} - {days} days left until subscription ends", dismiss:"Dismiss", copy_phone:"Copy phone", copy_email:"Copy email", copy_all_info:"Copy all info", phone_copied:"Phone copied", email_copied:"Email copied", all_copied:"All client info copied", copy_error:"Copy error", export_success:"Export successful", import_success:"Import successful", invalid_format:"Invalid file format", invalid_json:"Invalid JSON file", error:"Error", subscription:"VIP Subscription", subscription_plans:"VIP Subscription", choose_plan:"Choose the plan that suits you", monthly:"Monthly", yearly:"Yearly", lifetime:"Lifetime", per_month:"/month", per_year:"/year", payment_methods:"Payment Methods", select_plan:"Please select a plan first", subscription_sent:"Subscription request sent via WhatsApp ✅", email_sent:"Email app opened to send request", whatsapp_payment:"Continue payment via WhatsApp", email_payment:"Continue payment via Email", contact_us:"Contact Us", upgrade_required:"Upgrade Required", enter_code_message:"To add more than {threshold} clients, enter the required code:", submit:"Submit", cancel:"Cancel", wrong_code:"Wrong code", upgrade_cancelled:"Upgrade cancelled", forgot_password:"Forgot password?", enter_email_first:"Please enter your email first", email_not_found:"Email not registered", recover_password:"Recover Password", choose_method:"Choose delivery method", recovery_subject:"Password recovery request", rate_app:"Rate App:", thank_rating:"Thank you for rating! 🌟" }, fr: { login:"Connexion", register:"S'inscrire", welcome_back:"👋 Bon retour", email:"E-mail", password:"Mot de passe", login_btn:"Se connecter", new_account:"🚀 Nouveau compte", confirm_password:"Confirmer le mot de passe", signup_btn:"S'inscrire", welcome:"Bienvenue", logout:"Déconnexion", clients_list:"Clients", add_new_client:"Ajouter nouveau client", client_name:"Nom", phone:"Téléphone", service_type:"Service", country:"Pays", start_date:"Date début", end_date:"Date fin", remaining:"Restant", price:"Prix", actions:"Actions", edit:"Modifier", delete:"Supprimer", share:"Partager", save:"Enregistrer", cancel:"Annuler", add_client:"Ajouter client", edit_client:"Modifier client", total_clients:"Total clients", total_revenue:"Chiffre d'affaires", currency_mad:"MAD", loading:"Chargement...", no_clients:"Aucun client", confirm_delete:"Supprimer ?", delete_success:"Supprimé", days_left:"jours restants", expired:"Expiré", expiring_soon:"Expire bientôt", active:"Actif", date_required:"Dates début et fin requises", countries:"Pays", share_success:"Infos client copiées", no_data:"Aucune donnée", notes:"Notes", slogan:"🎯 Gestion clientèle intelligente et professionnelle", copyright:"Tous droits réservés", profile_updated:"Photo de profil mise à jour", notifications_title:"📢 Alertes: abonnements bientôt expirés", expiry_reminder:"⚠️ {name} - {days} jours restants avant expiration", dismiss:"Ignorer", copy_phone:"Copier le téléphone", copy_email:"Copier l'email", copy_all_info:"Copier toutes les infos", phone_copied:"Téléphone copié", email_copied:"Email copié", all_copied:"Toutes les infos client copiées", copy_error:"Erreur de copie", export_success:"Export réussi", import_success:"Import réussi", invalid_format:"Format de fichier invalide", invalid_json:"Fichier JSON invalide", error:"Erreur", subscription:"Abonnement VIP", subscription_plans:"Abonnement VIP", choose_plan:"Choisissez le forfait qui vous convient", monthly:"Mensuel", yearly:"Annuel", lifetime:"À vie", per_month:"/mois", per_year:"/an", payment_methods:"Moyens de paiement", select_plan:"Veuillez d'abord sélectionner un forfait", subscription_sent:"Demande d'abonnement envoyée via WhatsApp ✅", email_sent:"Application de messagerie ouverte pour envoyer la demande", whatsapp_payment:"Continuer le paiement via WhatsApp", email_payment:"Continuer le paiement par e-mail", contact_us:"Contactez-nous", upgrade_required:"Mise à niveau requise", enter_code_message:"Pour ajouter plus de {threshold} clients, entrez le code requis :", submit:"Soumettre", cancel:"Annuler", wrong_code:"Code incorrect", upgrade_cancelled:"Mise à niveau annulée", forgot_password:"Mot de passe oublié ?", enter_email_first:"Veuillez d'abord saisir votre e-mail", email_not_found:"E-mail non enregistré", recover_password:"Récupérer le mot de passe", choose_method:"Choisissez la méthode de livraison", recovery_subject:"Demande de récupération de mot de passe", rate_app:"Évaluer l'application :", thank_rating:"Merci pour votre évaluation ! 🌟" } };
+    function t(key) { return translations[currentLang][key] || key; }
+    function applyLanguage() {
+        document.body.classList.remove('lang-en', 'lang-fr');
+        if (currentLang === 'en') document.body.classList.add('lang-en');
+        if (currentLang === 'fr') document.body.classList.add('lang-fr');
+        document.documentElement.dir = (currentLang === 'ar') ? 'rtl' : 'ltr';
+        document.documentElement.lang = currentLang;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            if (key) el.innerText = t(key);
+        });
+        const modalOpen = document.getElementById('client-modal').classList.contains('hidden') === false;
+        if (modalOpen) {
+            const modalTitle = document.getElementById('modal-title');
+            if (modalTitle) {
+                const isEdit = document.getElementById('modal-client-id').value !== '';
+                modalTitle.innerHTML = `<i class="fas ${isEdit ? 'fa-user-edit' : 'fa-user-plus'} text-indigo-400"></i> <span>${isEdit ? t('edit_client') : t('add_client')}</span> ${isEdit ? '✏️' : '🚀'}`;
+            }
+        }
+        renderClientsTable();
+        localStorage.setItem('app_lang', currentLang);
+        const flagMap = { ar: '🇲🇦', en: '🇬🇧', fr: '🇫🇷' };
+        const nameMap = { ar: 'العربية', en: 'English', fr: 'Français' };
+        document.getElementById('current-flag').innerText = flagMap[currentLang];
+        document.getElementById('current-lang-name').innerText = nameMap[currentLang];
+        
+        const countrySelect = document.getElementById('modal-country');
+        if (countrySelect) {
+            const currentVal = countrySelect.value;
+            countrySelect.innerHTML = `<option value="">-- 🌍 ${t('country')} --</option>` + allCountries.map(c => `<option value="${c}">${c}</option>`).join('');
+            if (currentVal && currentVal !== "") countrySelect.value = currentVal;
+        }
+        
+        if (!document.getElementById('client-modal').classList.contains('hidden')) initDatepickers();
+    }
+    function setCurrency(currency) { currentCurrency = currency; localStorage.setItem('app_currency', currency); document.querySelectorAll('.currency-btn').forEach(btn => btn.classList.remove('active', 'bg-indigo-500/30')); document.querySelector(`.currency-btn[data-currency="${currency}"]`).classList.add('active', 'bg-indigo-500/30'); renderClientsTable(); }
+    function showDashboard(user) { document.getElementById('auth-section').classList.add('hidden'); document.getElementById('dashboard-section').classList.remove('hidden'); document.getElementById('dashboard-user-email').innerText = user.email; updateProfilePictureDisplay(); renderClientsTable(); }
+    function showAuth() { document.getElementById('auth-section').classList.remove('hidden'); document.getElementById('dashboard-section').classList.add('hidden'); clearSession(); }
+    function logout() { showAuth(); }
+    function handleLogin() { const email = document.getElementById('login-email').value.trim(); const pwd = document.getElementById('login-password').value; const auth = authenticate(email, pwd); if (auth.success) { setSession(auth.user.id); showDashboard(auth.user); } else alert(t('login') + " failed"); }
+    function handleRegister() { const email = document.getElementById('reg-email').value.trim(); const pwd = document.getElementById('reg-password').value; const conf = document.getElementById('reg-confirm').value; if (!email || !pwd) return alert(t('email') + " required"); if (pwd !== conf) return alert(t('confirm_password')); const res = addUser(email, pwd); if (res.success) { setSession(res.user.id); showDashboard(res.user); } else alert(res.message); }
+    function bindEvents() { document.getElementById('do-login').onclick = handleLogin; document.getElementById('do-register').onclick = handleRegister; document.getElementById('logout-btn').onclick = logout; document.getElementById('show-login-btn').onclick = () => { document.getElementById('login-form-container').classList.remove('hidden'); document.getElementById('register-form-container').classList.add('hidden'); }; document.getElementById('show-register-btn').onclick = () => { document.getElementById('login-form-container').classList.add('hidden'); document.getElementById('register-form-container').classList.remove('hidden'); }; document.getElementById('open-add-client-modal').onclick = openAddModal; document.getElementById('close-modal').onclick = closeModal; document.getElementById('cancel-modal-btn').onclick = closeModal; document.getElementById('save-client-btn').onclick = saveClientFromModal; document.getElementById('search-input').addEventListener('input', (e) => { searchQuery = e.target.value; renderClientsTable(); }); document.getElementById('modal-duration').addEventListener('change', updateEndDateFromDuration); const langToggle = document.getElementById('lang-toggle'); const langMenu = document.getElementById('lang-menu'); langToggle.onclick = (e) => { e.stopPropagation(); langMenu.classList.toggle('hidden'); }; document.querySelectorAll('.lang-option').forEach(opt => { opt.onclick = () => { const lang = opt.getAttribute('data-lang'); if (lang) { currentLang = lang; applyLanguage(); langMenu.classList.add('hidden'); } }; }); document.addEventListener('click', (e) => { if(!langToggle.contains(e.target) && !langMenu.contains(e.target)) langMenu.classList.add('hidden'); }); window.onclick = (e) => { if(e.target === document.getElementById('client-modal')) closeModal(); }; document.getElementById('avatar-upload').addEventListener('change', (e) => { if(e.target.files && e.target.files[0]) handleAvatarUpload(e.target.files[0]); }); document.querySelectorAll('.currency-btn').forEach(btn => btn.addEventListener('click', () => setCurrency(btn.getAttribute('data-currency')))); setCurrency(currentCurrency); document.getElementById('export-csv-btn').onclick = exportToCSV; document.getElementById('export-json-btn').onclick = exportToJSON; document.getElementById('import-json-btn').onclick = () => document.getElementById('import-file').click(); document.getElementById('import-file').addEventListener('change', (e) => { if(e.target.files && e.target.files[0]) importFromJSON(e.target.files[0]); e.target.value = ''; }); document.getElementById('subscription-btn').onclick = openSubscriptionFullscreen; document.getElementById('contact-rectangle').onclick = showContactModal; document.getElementById('forgot-password-link').onclick = showForgotPasswordModal; initRatingStars(); }
+    function init() { initDB(); bindEvents(); const user = getLoggedInUser(); if (user) showDashboard(user); else showAuth(); applyLanguage(); }
+    init();
+</script>
+</body>
+</html>
